@@ -14,7 +14,8 @@ node scripts/version.mjs check               # every file has the same version
 
 ## What the tests cover
 
-So far only that the program starts and says what it is. Sound rules get their tests in `luthier-core`, next to the code.
+- `crates/luthier-core/tests/`: the string is in tune (within three cents from 55 Hz to 1319 Hz at 48 kHz), dies away, stays within full scale and gives the same sound in any block size.
+- `crates/luthier-cli/`: the WAV header, and the program run as a person would run it.
 
 ## What CI does
 

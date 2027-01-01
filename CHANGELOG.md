@@ -5,7 +5,7 @@ What changed for users, newest first. Format: [Keep a Changelog](https://keepach
 ## [Unreleased]
 
 ### Added
-- Nothing yet.
+- `luthier pluck` writes one plucked string to a WAV file.
 
 <!--
 When releasing: rename "Unreleased" to "[x.y.z] - YYYY-MM-DD", add a fresh Unreleased above it.

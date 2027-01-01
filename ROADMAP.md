@@ -14,13 +14,16 @@ A physical modeling synthesizer for people who make music or game sounds. It sta
 
 ## Now
 
-The project skeleton: a Rust workspace, tests and CI.
+Controls for the string: pitch, decay, brightness and pluck position.
 
 ## Next
 
-1. One plucked string (Karplus-Strong), written to a WAV file.
-2. Controls for the string: pitch, decay, brightness and pluck position.
-3. A CLAP plugin without its own window (the host shows the controls).
+1. A CLAP plugin without its own window (the host shows the controls).
+
+Done:
+
+- ✅ The project skeleton: a Rust workspace, tests and CI.
+- ✅ One plucked string (Karplus-Strong), written to a WAV file.
 
 ## Later
 

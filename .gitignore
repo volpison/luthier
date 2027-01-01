@@ -7,6 +7,9 @@ Thumbs.db
 *.swp
 *.suo
 
+# Sounds made while trying the program
+/*.wav
+
 # Logs and local files
 logs/
 *.log

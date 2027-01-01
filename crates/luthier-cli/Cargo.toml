@@ -1,0 +1,15 @@
+[package]
+name = "luthier-cli"
+description = "The command line program."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "luthier"
+path = "src/main.rs"
+
+[dependencies]
+luthier-core = { path = "../luthier-core" }

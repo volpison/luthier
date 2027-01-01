@@ -44,14 +44,20 @@ Decided: a refactor that changes no behaviour is its own pull request.
 Why: a pure move is easy to check (the tests do not change); a mixed one hides mistakes.
 Left out: "while I am here" fixes in a move.
 
-## Recipes are copy-in, not built in (2026-11)
-
-Decided: stack-specific material (Tauri + Svelte, Python desktop) lives in `docs/recipes/` and inactive workflow files in `recipes/`; the template's active CI only checks docs.
-Why: the template stays language-neutral and green on its own, and a project copies only what its stack needs. The older projects' code was not carried over, only their habits.
-Left out: a full starter app per stack. Add one only when two projects have needed the same scaffolding.
-
 ## MIT by default, with SPDX lines in every source file (2026-11)
 
 Decided: projects use the MIT licence unless they say otherwise, and each source file starts with `SPDX-FileCopyrightText` and `SPDX-License-Identifier`; `scripts/check-headers.mjs` checks this in CI.
 Why: a file copied elsewhere still says who owns it and under which licence, and a rule nobody checks drifts.
 Left out: a list of contributors in each file (Git history has it) and full REUSE compliance (a `LICENSES/` folder and licensing information for docs, data and images). Revisit if a project mixes licences or must pass the REUSE linter.
+
+## Rust, with the engine apart from everything else (2027-01)
+
+Decided: Luthier is written in Rust, as a workspace where `luthier-core` holds the sound engine and other crates call it.
+Why: audio must be ready on time, without pauses from a garbage collector; a separate engine can be tested alone and reused by a program and a plugin.
+Left out: C++ and Python.
+
+## CLAP first, later (2027-01)
+
+Decided: the first plugin format will be CLAP. No plugin framework is chosen yet.
+Why: CLAP is open and MIT licensed. The framework is better chosen when there is a sound to put in it.
+Left out: VST3 for now; `nice-plug` and `clack` are the frameworks to compare.

@@ -1,5 +1,5 @@
 # Runs on every push to main and every pull request.
-# The docs check is language-neutral. Add the project's own jobs below (see docs/technical/testing.md).
+# What each job checks is listed in docs/technical/testing.md.
 name: CI
 
 on:
@@ -26,10 +26,26 @@ jobs:
       - name: Source file headers
         run: node scripts/check-headers.mjs
 
-  # Add the project's tests here. Test on the platform users really have:
-  #
-  # test:
-  #   runs-on: windows-latest   # or ubuntu-latest / macos-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - ... install, test, build
+      - name: Versions are equal
+        run: node scripts/version.mjs check
+
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
+
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      - name: Lints
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --all --locked

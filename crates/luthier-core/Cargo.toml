@@ -1,0 +1,8 @@
+[package]
+name = "luthier-core"
+description = "The sound engine: pure rules, no files, devices or plugin code."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false

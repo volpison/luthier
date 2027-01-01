@@ -15,7 +15,6 @@ After creating a repository from this template ("Use this template → Create a 
 
 ## Make CI real
 
-- [ ] Pick a [stack recipe](../recipes/README.md) if one fits, and copy its workflow files from `recipes/` into `.github/workflows/` (then delete the `recipes/` folder and `docs/recipes/` pages you do not need, and their index entries).
 - [ ] Add the project's test and build jobs to `.github/workflows/ci.yml`, on the platform users really have.
 - [ ] On GitHub: **Settings → Branches**, protect `main` (require a pull request and a passing CI run).
 - [ ] Check that a pull request shows the CI result before it can be merged.

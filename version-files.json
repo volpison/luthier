@@ -1,3 +1,7 @@
 {
-  "files": []
+  "files": [
+    { "file": "Cargo.toml", "kind": "toml", "section": "workspace.package" },
+    { "file": "Cargo.lock", "kind": "regex", "pattern": "(name = \"luthier-cli\"\\r?\\nversion = \")([^\"]+)(\")" },
+    { "file": "Cargo.lock", "kind": "regex", "pattern": "(name = \"luthier-core\"\\r?\\nversion = \")([^\"]+)(\")" }
+  ]
 }

@@ -1,23 +1,31 @@
 # Roadmap
 
-Where this project is going, and where it is not. Replace the text in each section when you start a project from this template.
+Where this project is going, and where it is not.
 
 ## What this is
 
-One or two sentences: what the project is for and who it is for.
+A physical modeling synthesizer for people who make music or game sounds. It starts with strings.
 
 ## What it is not
 
-Scope rules, written early. A good list names things that are tempting but out of scope, and why. For example: "It plans and writes; it does not produce images, video or audio."
+- **Not a sampler.** Sound is computed from a model, not played from recordings.
+- **Not a DAW.** It makes the sound of an instrument; arranging and mixing happen elsewhere.
+- **Not every instrument at once.** Plucked, bowed and struck strings come before anything else.
 
 ## Now
 
-The step being built. Link to its design page in `docs/technical/` if there is one.
+The project skeleton: a Rust workspace, tests and CI.
 
 ## Next
 
-The agreed order of the next few steps. Mark finished steps with ✅ and keep them, so the history of the plan stays readable.
+1. One plucked string (Karplus-Strong), written to a WAV file.
+2. Controls for the string: pitch, decay, brightness and pluck position.
+3. A CLAP plugin without its own window (the host shows the controls).
 
 ## Later
 
-Ideas that are wanted but not scheduled. Moving an idea here is a decision: note it in [the decision log](docs/technical/decisions.md).
+- Struck and bowed strings, and a body resonance.
+- A plugin window.
+- Higher quality when the host renders offline.
+- VST3.
+- Other instruments, such as plates and bells.

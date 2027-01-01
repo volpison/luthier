@@ -1,25 +1,29 @@
 # Architecture
 
-> A skeleton. Replace the text below with the project's own structure.
-
-How the code is organised, for a developer who is new to it. Follow [the conventions](../../CONVENTIONS.md): one reason to change per file, pure logic apart from the machine, one boundary to the outside world.
+A Cargo workspace. Follow [the conventions](../../CONVENTIONS.md): one reason to change per file, pure logic apart from the machine.
 
 ## Layers
 
-Describe the layers from the inside out. A useful default:
+```
+  luthier-cli           thin: reads what was asked, writes the result
+  (later: CLAP plugin)  thin: connects the host to the engine
+        |
+  luthier-core          the sound engine: numbers in, samples out
+```
 
-```
-  user interface        thin: shows data, calls rules
-        │
-  pure rules            data in, data out: no screen, no disk, no network
-        │
-  boundary              the only code that touches files, network and the operating system
-```
+`luthier-core` reads no files, opens no audio device and depends on no plugin framework. It must not assume real time either, so the same code can serve live playing and offline rendering.
 
 ## Folders
 
-List each top-level folder and what it holds, in one line each. Mirror the shape in `tests/` and `docs/`.
+| Folder | What it holds |
+|---|---|
+| `crates/luthier-core/` | The sound engine |
+| `crates/luthier-cli/` | The `luthier` program, with its tests in `tests/` |
+| `docs/` | User and developer pages |
+| `scripts/` | Checks for docs, file headers and version numbers |
 
 ## How to add a feature
 
-Write the steps for the most common kind of change (a new screen, a new kind of document, a new command), as a checklist. If the list touches many unrelated places, the structure needs work: record that in [the decision log](decisions.md).
+1. Write the sound rule in `luthier-core`, with its tests.
+2. Call it from the program or plugin that needs it.
+3. Update the user guide if a person can see or hear the change.

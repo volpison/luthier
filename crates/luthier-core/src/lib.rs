@@ -8,5 +8,10 @@
 
 #![forbid(unsafe_code)]
 
+mod noise;
+mod string;
+
+pub use string::{MIN_FREQUENCY, PluckedString, StringError};
+
 /// The version of the engine, the same for the whole workspace.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

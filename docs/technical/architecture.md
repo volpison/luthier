@@ -17,7 +17,7 @@ A Cargo workspace. Follow [the conventions](../../CONVENTIONS.md): one reason to
 
 | Folder | What it holds |
 |---|---|
-| `crates/luthier-core/` | The sound engine |
+| `crates/luthier-core/` | The sound engine: `string.rs` (the plucked string), `noise.rs` (what plucks it), tests in `tests/` |
 | `crates/luthier-cli/` | The `luthier` program, with its tests in `tests/` |
 | `docs/` | User and developer pages |
 | `scripts/` | Checks for docs, file headers and version numbers |

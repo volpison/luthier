@@ -64,6 +64,6 @@ Left out: VST3 for now; `nice-plug` and `clack` are the frameworks to compare.
 
 ## Karplus-Strong with an all-pass for the first string (2027-01)
 
-Decided: the first string is a delay line with two-sample averaging and a first-order all-pass for tuning. The WAV file is written by our own few lines.
+Decided: the first string is a delay line with a two-sample mix (even, or less of the neighbour when the note must last longer than that allows) and a first-order all-pass. Both are calculated at the fundamental, so pitch and decay time are as asked. The WAV file is written by our own few lines.
 Why: it is very cheap to compute, and without the fraction of a sample high notes would be audibly out of tune. One small, fixed file layout needs no library.
 Left out: a waveguide with pluck position and body resonance (later steps), and reading WAV files.

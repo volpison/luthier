@@ -15,38 +15,86 @@ fn play(frequency: f32, samples: usize) -> Vec<f32> {
     out
 }
 
-/// The pitch of a steady tone, from the lag at which it best matches itself.
-fn measured_frequency(signal: &[f32], expected: f32) -> f32 {
-    let period = RATE as f32 / expected;
-    let match_at = |lag: usize| -> f64 {
-        signal[..signal.len() - lag]
-            .iter()
-            .zip(&signal[lag..])
-            .map(|(a, b)| f64::from(*a) * f64::from(*b))
-            .sum()
-    };
-    // Many periods apart, so that a small error in one period shows.
-    let periods = 20.0;
-    let centre = (period * periods).round() as usize;
-    let reach = (period / 2.0) as usize;
-    let best = (centre - reach..=centre + reach)
-        .max_by(|a, b| match_at(*a).total_cmp(&match_at(*b)))
-        .unwrap();
-    let (left, mid, right) = (match_at(best - 1), match_at(best), match_at(best + 1));
-    let offset = 0.5 * (left - right) / (left - 2.0 * mid + right);
-    RATE as f32 * periods / (best as f64 + offset) as f32
+/// How strong one frequency is in a stretch of sound (with a Hann window).
+fn strength(signal: &[f32], rate: u32, frequency: f64) -> f64 {
+    let step = std::f64::consts::TAU * frequency / f64::from(rate);
+    let (mut real, mut imaginary) = (0.0, 0.0);
+    for (n, sample) in signal.iter().enumerate() {
+        let window = 0.5 - 0.5 * (std::f64::consts::TAU * n as f64 / signal.len() as f64).cos();
+        let value = f64::from(*sample) * window;
+        real += value * (step * n as f64).cos();
+        imaginary += value * (step * n as f64).sin();
+    }
+    real.hypot(imaginary)
 }
+
+/// The frequency of the fundamental, searched for near where it should be.
+fn measured_frequency(signal: &[f32], rate: u32, expected: f64) -> f64 {
+    let (mut low, mut high) = (expected * 0.97, expected * 1.03);
+    while high - low > expected * 0.00005 {
+        let third = (high - low) / 3.0;
+        if strength(signal, rate, low + third) < strength(signal, rate, high - third) {
+            low += third;
+        } else {
+            high -= third;
+        }
+    }
+    (low + high) / 2.0
+}
+
+fn sound_of(rate: u32, frequency: f32, decay: f32, seconds: f32) -> Vec<f32> {
+    let mut string = PluckedString::new(rate, frequency, decay).unwrap();
+    string.pluck(1);
+    let mut out = vec![0.0; (rate as f32 * seconds) as usize];
+    string.process(&mut out);
+    out
+}
+
+/// Pitches from low to the highest accepted, at two sample rates.
+const NOTES: [(u32, f32); 9] = [
+    (48_000, 55.0),
+    (48_000, 220.0),
+    (48_000, 880.0),
+    (48_000, 1318.51),
+    (48_000, 4_186.0),
+    (48_000, 12_000.0),
+    (8_000, 440.0),
+    (8_000, 1_500.0),
+    (8_000, 2_000.0),
+];
 
 #[test]
 fn is_in_tune_within_three_cents() {
-    for frequency in [55.0, 110.0, 220.0, 440.0, 880.0, 1318.51] {
-        let sound = play(frequency, RATE as usize);
-        let found = measured_frequency(&sound[RATE as usize / 4..], frequency);
-        let cents = 1200.0 * (found / frequency).log2();
+    for (rate, frequency) in NOTES {
+        let sound = sound_of(rate, frequency, 4.0, 1.0);
+        let found = measured_frequency(&sound[rate as usize / 4..], rate, f64::from(frequency));
+        let cents = 1200.0 * (found / f64::from(frequency)).log2();
         assert!(
             cents.abs() < 3.0,
-            "{frequency} Hz came out as {found} Hz ({cents} cents)"
+            "{frequency} Hz at {rate}: {found} Hz ({cents} cents)"
         );
+    }
+}
+
+#[test]
+fn takes_the_requested_time_to_die_away() {
+    for (rate, frequency) in NOTES {
+        for decay in [0.5, 4.0] {
+            let sound = sound_of(rate, frequency, decay, 0.5);
+            let window = rate as usize / 5;
+            let later = rate as usize / 4;
+            let level = |start: usize| {
+                let part = &sound[start..start + window];
+                let found = measured_frequency(part, rate, f64::from(frequency));
+                20.0 * strength(part, rate, found).log10()
+            };
+            let drop = level(rate as usize / 20) - level(rate as usize / 20 + later);
+            let wanted = 60.0 * 0.25 / f64::from(decay);
+            assert!(
+                (drop - wanted).abs() < wanted * 0.05,
+                "{frequency} Hz at {rate}, {decay} s: fell {drop} dB instead of {wanted} dB"
+            );
+        }
     }
 }
 

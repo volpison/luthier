@@ -4,9 +4,11 @@
 //! A plucked string, after Karplus and Strong.
 //!
 //! A delay line one period long holds the wave travelling along the string. Each
-//! time round, it is averaged with its neighbour (high harmonics die first, as on
-//! a real string) and made a little quieter. An all-pass filter adds the fraction
-//! of a sample that the delay line cannot, so that the string is in tune.
+//! time round, it is mixed with its neighbour (high harmonics die first, as on
+//! a real string) and made a little quieter. Where an even mix would already
+//! quieten the note faster than asked, less of the neighbour is used. An all-pass
+//! filter adds the fraction of a sample that the delay line cannot, so that the
+//! string is in tune.
 
 use crate::noise::Noise;
 
@@ -39,6 +41,52 @@ impl std::fmt::Display for StringError {
 
 impl std::error::Error for StringError {}
 
+/// The settings of the feedback loop for one pitch and decay time.
+struct Loop {
+    length: usize,
+    mix: f32,
+    gain: f32,
+    allpass: f32,
+}
+
+impl Loop {
+    /// Exact at the fundamental: both the pitch and the time to fall by 60 dB.
+    fn tune(rate: f64, frequency: f64, decay_seconds: f64) -> Self {
+        // The angle the fundamental turns through in one sample.
+        let angle = std::f64::consts::TAU * frequency / rate;
+        // What one trip (one period) may keep of the note. 60 dB is a factor of 1000.
+        let wanted = 10f64.powf(-3.0 / (frequency * decay_seconds));
+
+        // Mixing a share `s` of the neighbour keeps 1 - 2s(1-s)(1 - cos angle),
+        // squared. Use an even mix, or the share that keeps exactly `wanted`.
+        let product = (1.0 - wanted * wanted) / (2.0 * (1.0 - angle.cos()));
+        let mix = if product < 0.25 {
+            (1.0 - (1.0 - 4.0 * product).sqrt()) / 2.0
+        } else {
+            0.5
+        };
+        let real = 1.0 - mix + mix * angle.cos();
+        let imaginary = mix * angle.sin();
+        let kept = real.hypot(imaginary);
+        let mix_delay = imaginary.atan2(real) / angle;
+
+        // The loop is: delay line + mix + all-pass, together one period long.
+        // The all-pass behaves best when it adds between 0.1 and 1.1 samples.
+        let rest = rate / frequency - mix_delay;
+        let length = (rest - 0.1).floor();
+        let fraction = rest - length;
+        let allpass =
+            ((1.0 - fraction) * angle / 2.0).sin() / ((1.0 + fraction) * angle / 2.0).sin();
+
+        Self {
+            length: length as usize,
+            mix: mix as f32,
+            gain: (wanted / kept).min(1.0) as f32,
+            allpass: allpass as f32,
+        }
+    }
+}
+
 /// One string. Build it, [`pluck`](Self::pluck) it, then take sound with
 /// [`process`](Self::process).
 pub struct PluckedString {
@@ -46,6 +94,8 @@ pub struct PluckedString {
     position: usize,
     previous: f32,
     gain: f32,
+    /// The share of the neighbour in the mix, from 0 to one half.
+    mix: f32,
     allpass: f32,
     allpass_in: f32,
     allpass_out: f32,
@@ -63,18 +113,23 @@ impl PluckedString {
         if !(decay_seconds > 0.0 && decay_seconds.is_finite()) {
             return Err(StringError::Decay(decay_seconds));
         }
-        // The loop is: delay line + half a sample of averaging + the all-pass.
-        // The all-pass behaves best when it adds between 0.1 and 1.1 samples.
-        let period = rate / frequency;
-        let length = (period - 0.6).floor();
-        let fraction = period - 0.5 - length;
+        let Loop {
+            length,
+            mix,
+            gain,
+            allpass,
+        } = Loop::tune(
+            f64::from(sample_rate),
+            frequency.into(),
+            decay_seconds.into(),
+        );
         Ok(Self {
-            line: vec![0.0; length as usize],
+            line: vec![0.0; length],
             position: 0,
             previous: 0.0,
-            // One trip per period, and 60 dB is a factor of 1000.
-            gain: 10f32.powf(-3.0 / (frequency * decay_seconds)),
-            allpass: (1.0 - fraction) / (1.0 + fraction),
+            gain,
+            mix,
+            allpass,
             allpass_in: 0.0,
             allpass_out: 0.0,
         })
@@ -102,11 +157,11 @@ impl PluckedString {
     pub fn process(&mut self, output: &mut [f32]) {
         for out in output {
             let current = self.line[self.position];
-            let averaged = 0.5 * (current + self.previous) * self.gain;
+            let mixed = (current + self.mix * (self.previous - current)) * self.gain;
             self.previous = current;
 
-            let shifted = self.allpass * (averaged - self.allpass_out) + self.allpass_in;
-            self.allpass_in = averaged;
+            let shifted = self.allpass * (mixed - self.allpass_out) + self.allpass_in;
+            self.allpass_in = mixed;
             self.allpass_out = shifted;
 
             self.line[self.position] = shifted;
